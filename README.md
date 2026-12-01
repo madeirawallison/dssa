@@ -13,7 +13,7 @@ Catálogo com filtros (categoria, estilo, tamanho, cor, preço), busca, favorito
 - Chamada: "Da recatada à ousada. Todas são D'SSA." · Slogan: "Vista a sua essência."
 
 ## Pendências com a cliente
-- Número de WhatsApp (hoje vazio em `config.js`).
+- Número de WhatsApp: hoje está o do atendimento TW (31 4042-8010) até a cliente aprovar; trocar em `config.js`.
 - Preços, nomes e grade de cada peça (os atuais são de exemplo).
 - Tabela de medidas, prazo de troca e valor do frete grátis.
 - Fotos em boa resolução (as do Instagram são recortes de tela).

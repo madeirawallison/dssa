@@ -11,7 +11,7 @@
  *  - Preços são de EXEMPLO: confirmar com a cliente.
  */
 window.SITE_CONFIG = {
-  whatsapp: "",                 // DDI + DDD + número, só dígitos. Vazio = WhatsApp pergunta o contato
+  whatsapp: "553140428010",     // DDI + DDD + número, só dígitos. PROVISÓRIO (atendimento TW) até a cliente aprovar
   instagram: "dssaoficial",
   dominio: "dssa.com.br",
   metaPixelId: "",              // Meta Pixel. Deixe "" para desligar.

@@ -235,6 +235,9 @@ details p{margin-top:12px;color:var(--suave)}
 .footer__in a:not(.logo):hover{color:#fff}
 .footer__bottom{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:50px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1);font-size:.78rem;opacity:.7}
 
+.footer .credit{color:var(--ouro);border-bottom:1px solid currentColor}
+.footer .credit:hover{color:#fff}
+
 /* whatsapp flutuante */
 .wa-float{position:fixed;right:20px;bottom:20px;z-index:30;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);transition:.25s}
 .wa-float svg{width:30px;height:30px;fill:#fff;stroke:none}
