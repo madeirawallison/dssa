@@ -18,6 +18,7 @@
   };
   var waLink = function (msg) { return "https://wa.me/" + (C.whatsapp || "") + "?text=" + encodeURIComponent(msg); };
   var track = function (ev, data) { if (window.fbq) window.fbq("track", ev, data || {}); };
+  var setOn = function (b, on) { b.classList.toggle("is-on", !!on); b.setAttribute("aria-pressed", !!on); };
 
   // ---------- ícones das categorias ----------
   var ICONES = {
@@ -48,10 +49,12 @@
 
   // ---------- estilos (moods) ----------
   $("#moods").innerHTML = C.estilos.map(function (e, i) {
-    return '<button class="mood" data-estilo="' + e.id + '"><img src="' + img(e.foto, 600) + '" alt="" loading="lazy">' +
-      '<div class="mood__body"><span class="mood__n">0' + (i + 1) + '</span><h3>' + esc(e.nome) + '</h3><p>' + esc(e.texto) + '</p><span class="mood__go">Ver peças</span></div></button>';
+    return '<article class="mood" data-estilo="' + e.id + '"><img src="' + img(e.foto, 600) + '" alt="" loading="lazy" width="600" height="860">' +
+      '<div class="mood__body"><span class="mood__n" aria-hidden="true">0' + (i + 1) + '</span>' +
+      '<h3><button type="button" class="mood__link" data-estilo="' + e.id + '" aria-pressed="false"><span class="sr-only">Ver peças </span>' + esc(e.nome) + '</button></h3>' +
+      '<p>' + esc(e.texto) + '</p><span class="mood__go" aria-hidden="true">Ver peças</span></div></article>';
   }).join("");
-  $$(".mood").forEach(function (b) {
+  $$(".mood__link").forEach(function (b) {
     b.addEventListener("click", function () {
       F.cat = null; F.tams = []; F.cores = []; F.preco = precoMax; F.busca = "";
       $("#f-preco").value = precoMax; $("#search-input").value = "";
@@ -61,24 +64,27 @@
 
   // ---------- categorias ----------
   $("#cats").innerHTML = C.categorias.map(function (c) {
-    return '<button class="cat" data-cat="' + c.id + '"><svg viewBox="0 0 24 24">' + (ICONES[c.icone] || "") + '</svg>' + esc(c.nome) + '</button>';
+    return '<button type="button" class="cat" data-cat="' + c.id + '" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONES[c.icone] || "") + '</svg>' + esc(c.nome) + '</button>';
   }).join("");
   $$("[data-cat]").forEach(function (el) {
     el.addEventListener("click", function (ev) {
       ev.preventDefault();
       F.cat = F.cat === el.dataset.cat && el.classList.contains("cat") ? null : el.dataset.cat;
-      $("#nav").classList.remove("is-open");
+      setMenu(false);
       render(); goCatalog();
     });
   });
-  function goCatalog() { $("#colecao").scrollIntoView({ behavior: "smooth" }); }
+  function goCatalog() {
+    var calmo = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("#colecao").scrollIntoView({ behavior: calmo ? "auto" : "smooth" });
+  }
 
   // ---------- filtros ----------
   function buildFilters() {
-    $("#f-cat").innerHTML = C.categorias.map(function (c) { return '<button class="chip" data-f="cat" data-v="' + c.id + '">' + esc(c.nome) + '</button>'; }).join("");
-    $("#f-estilo").innerHTML = C.estilos.map(function (e) { return '<button class="chip" data-f="estilos" data-v="' + e.id + '">' + esc(e.nome) + '</button>'; }).join("");
-    $("#f-tam").innerHTML = C.tamanhos.map(function (t) { return '<button class="size" data-f="tams" data-v="' + t + '">' + t + '</button>'; }).join("");
-    $("#f-cor").innerHTML = C.cores.map(function (c) { return '<button class="sw" data-f="cores" data-v="' + c.id + '" style="background:' + c.hex + '" title="' + esc(c.nome) + '" aria-label="' + esc(c.nome) + '"></button>'; }).join("");
+    $("#f-cat").innerHTML = C.categorias.map(function (c) { return '<button type="button" class="chip" data-f="cat" data-v="' + c.id + '" aria-pressed="false">' + esc(c.nome) + '</button>'; }).join("");
+    $("#f-estilo").innerHTML = C.estilos.map(function (e) { return '<button type="button" class="chip" data-f="estilos" data-v="' + e.id + '" aria-pressed="false">' + esc(e.nome) + '</button>'; }).join("");
+    $("#f-tam").innerHTML = C.tamanhos.map(function (t) { return '<button type="button" class="size" data-f="tams" data-v="' + t + '" aria-pressed="false" aria-label="Tamanho ' + t + '">' + t + '</button>'; }).join("");
+    $("#f-cor").innerHTML = C.cores.map(function (c) { return '<button type="button" class="sw" data-f="cores" data-v="' + c.id + '" style="background:' + c.hex + '" title="' + esc(c.nome) + '" aria-label="' + esc(c.nome) + '" aria-pressed="false"></button>'; }).join("");
     var r = $("#f-preco"); r.max = precoMax; r.value = precoMax;
     r.addEventListener("input", function () { F.preco = +r.value; render(); });
     $$("#filters [data-f]").forEach(function (b) {
@@ -128,10 +134,13 @@
     // estado visual dos filtros
     $$("#filters [data-f]").forEach(function (b) {
       var f = b.dataset.f, v = b.dataset.v;
-      b.classList.toggle("is-on", f === "cat" ? F.cat === v : F[f].indexOf(v) >= 0);
+      setOn(b, f === "cat" ? F.cat === v : F[f].indexOf(v) >= 0);
     });
-    $$(".cat").forEach(function (b) { b.classList.toggle("is-on", F.cat === b.dataset.cat); });
-    $$(".mood").forEach(function (b) { b.classList.toggle("is-on", F.estilos.length === 1 && F.estilos[0] === b.dataset.estilo); });
+    $$(".cat").forEach(function (b) { setOn(b, F.cat === b.dataset.cat); });
+    $$(".mood").forEach(function (m) {
+      var on = F.estilos.length === 1 && F.estilos[0] === m.dataset.estilo;
+      m.classList.toggle("is-on", on); $(".mood__link", m).setAttribute("aria-pressed", on);
+    });
     $("#f-preco-out").textContent = brl(F.preco).replace(",00", "");
 
     // chips ativos
@@ -142,7 +151,7 @@
     F.tams.forEach(function (v) { act.push(["tams", v, "Tam. " + v]); });
     F.cores.forEach(function (v) { act.push(["cores", v, byId(C.cores, v).nome]); });
     if (F.preco < precoMax) act.push(["preco", "", "Até " + brl(F.preco).replace(",00", "")]);
-    $("#active-filters").innerHTML = act.map(function (a) { return '<button class="chip" data-f="' + a[0] + '" data-v="' + esc(a[1]) + '">' + esc(a[2]) + '</button>'; }).join("");
+    $("#active-filters").innerHTML = act.map(function (a) { return '<button type="button" class="chip" data-f="' + a[0] + '" data-v="' + esc(a[1]) + '" aria-label="Remover filtro ' + esc(a[2]) + '">' + esc(a[2]) + '</button>'; }).join("");
     $$("#active-filters .chip").forEach(function (b) {
       b.addEventListener("click", function () {
         var f = b.dataset.f;
@@ -160,17 +169,18 @@
     $("#grid").innerHTML = list.map(function (p) {
       var cat = byId(C.categorias, p.categoria);
       var off = p.precoDe ? Math.round((1 - p.preco / p.precoDe) * 100) : 0;
-      var imgs = p.fotos.slice(0, 2).map(function (f, i) { return '<img src="' + img(f, 640) + '" alt="' + (i ? "" : esc(p.nome)) + '" loading="lazy">'; }).join("");
+      var imgs = p.fotos.slice(0, 2).map(function (f, i) { return '<img src="' + img(f, 640) + '" alt="' + (i ? "" : esc(p.nome)) + '" loading="lazy" width="640" height="800">'; }).join("");
       var t = p.tamanhos;
+      var fav = favs.indexOf(p.id) >= 0;
       return '<article class="card" data-id="' + p.id + '">' +
-        '<div class="card__media" data-open="' + p.id + '">' + imgs +
+        '<div class="card__media">' + imgs +
           (p.selo ? '<span class="card__tag">' + esc(p.selo) + '</span>' : "") +
           (off ? '<span class="card__tag card__tag--off">−' + off + '%</span>' : "") +
-          '<span class="card__quick">Escolher cor e tamanho</span></div>' +
-        '<button class="icon-btn card__fav' + (favs.indexOf(p.id) >= 0 ? " is-on" : "") + '" data-fav="' + p.id + '" aria-label="Favoritar ' + esc(p.nome) + '"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6.4 5 5 0 0 1 21.2 11C19 15.6 12 20 12 20z"/></svg></button>' +
+          '<span class="card__quick" aria-hidden="true">Escolher cor e tamanho</span></div>' +
+        '<button type="button" class="icon-btn card__fav' + (fav ? " is-on" : "") + '" data-fav="' + p.id + '" aria-pressed="' + fav + '" aria-label="Favoritar ' + esc(p.nome) + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6.4 5 5 0 0 1 21.2 11C19 15.6 12 20 12 20z"/></svg></button>' +
         '<div class="card__body"><span class="card__cat">' + esc(cat ? cat.nome : "") + '</span>' +
-          '<h3 data-open="' + p.id + '">' + esc(p.nome) + '</h3><div class="price">' + priceHtml(p) + '</div>' +
-          '<div class="card__meta"><span class="dots">' + p.cores.map(function (c) { var o = byId(C.cores, c); return o ? '<i style="background:' + o.hex + '" title="' + esc(o.nome) + '"></i>' : ""; }).join("") + '</span>' +
+          '<h3><button type="button" class="card__link" data-open="' + p.id + '">' + esc(p.nome) + '</button></h3><div class="price">' + priceHtml(p) + '</div>' +
+          '<div class="card__meta"><span class="dots" role="img" aria-label="Cores: ' + esc(p.cores.map(function (c) { return (byId(C.cores, c) || {}).nome; }).filter(Boolean).join(", ")) + '">' + p.cores.map(function (c) { var o = byId(C.cores, c); return o ? '<i style="background:' + o.hex + '" title="' + esc(o.nome) + '"></i>' : ""; }).join("") + '</span>' +
           '<span class="card__sizes">' + t[0] + ' ao ' + t[t.length - 1] + '</span></div></div></article>';
     }).join("");
     $$("#grid [data-open]").forEach(function (el) { el.addEventListener("click", function () { openProduct(el.dataset.open); }); });
@@ -179,7 +189,8 @@
 
   // ---------- busca ----------
   $("#btn-search").addEventListener("click", function () {
-    var s = $("#search"); s.hidden = !s.hidden; if (!s.hidden) $("#search-input").focus();
+    var s = $("#search"); s.hidden = !s.hidden; this.setAttribute("aria-expanded", !s.hidden);
+    if (!s.hidden) $("#search-input").focus();
   });
   var tSearch;
   $("#search-input").addEventListener("input", function (e) {
@@ -189,22 +200,77 @@
   $("#search-input").addEventListener("keydown", function (e) { if (e.key === "Enter") { F.busca = e.target.value; render(); goCatalog(); } });
 
   // ---------- menu e camadas ----------
-  $("#btn-menu").addEventListener("click", function () { $("#nav").classList.toggle("is-open"); });
-  $$("#nav a:not([data-cat])").forEach(function (a) { a.addEventListener("click", function () { $("#nav").classList.remove("is-open"); }); });
-  var layers = { modal: $("#modal"), bag: $("#bag"), favs: $("#favs"), filters: $("#filters") };
-  function open(name) {
-    closeAll();
-    if (name === "filters") layers.filters.classList.add("is-open"); else layers[name].hidden = false;
-    $("#overlay").hidden = false; document.body.style.overflow = "hidden";
+  function menuOpen() { return $("#nav").classList.contains("is-open"); }
+  function setMenu(on, focus) {
+    $("#nav").classList.toggle("is-open", on);
+    $("#btn-menu").setAttribute("aria-expanded", on);
+    $("#btn-menu").setAttribute("aria-label", on ? "Fechar menu" : "Abrir menu");
+    if (on && focus) $("#nav a").focus();
   }
-  function closeAll() {
+  $("#btn-menu").addEventListener("click", function () { setMenu(!menuOpen(), true); });
+  $$("#nav a:not([data-cat])").forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
+
+  // camadas (modal, sacola, favoritos e filtros no celular): foco para dentro,
+  // Tab preso, Esc fecha, fundo inert e foco volta para quem abriu
+  var layers = { modal: $("#modal"), bag: $("#bag"), favs: $("#favs"), filters: $("#filters") };
+  var FOCAVEIS = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  var ativa = null, origem = null, inertes = [];
+  function visiveis(el) { return $$(FOCAVEIS, el).filter(function (x) { return x.offsetWidth || x.offsetHeight || x.getClientRects().length; }); }
+  function setInert(el) {
+    // deixa inert tudo que não é o caminho até a camada (inclui o <main> quando a camada está fora dele)
+    for (var n = el; n && n !== document.body; n = n.parentElement) {
+      Array.prototype.forEach.call(n.parentElement.children, function (s) {
+        if (s === n || s.id === "overlay" || s.id === "toast" || s.tagName === "SCRIPT" || s.inert) return;
+        s.inert = true; inertes.push(s);
+      });
+    }
+  }
+  function clearInert() { inertes.forEach(function (s) { s.inert = false; }); inertes = []; }
+  function open(name) {
+    var ae = document.activeElement;
+    if (!ativa) origem = ae && ae !== document.body ? ae : null;
+    closeAll(false);
+    setMenu(false);
+    var el = layers[name];
+    if (name === "filters") {
+      el.classList.add("is-open");
+      el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "filters-title");
+      $("#btn-filters").setAttribute("aria-expanded", "true");
+    } else el.hidden = false;
+    $("#overlay").hidden = false; document.body.style.overflow = "hidden";
+    ativa = el; setInert(el);
+    var f = visiveis(el)[0]; if (f) f.focus();
+  }
+  function closeAll(restore) {
+    var tinha = !!ativa;
     layers.modal.hidden = true; layers.bag.hidden = true; layers.favs.hidden = true;
     layers.filters.classList.remove("is-open");
+    ["role", "aria-modal", "aria-labelledby"].forEach(function (a) { layers.filters.removeAttribute(a); });
+    $("#btn-filters").setAttribute("aria-expanded", "false");
     $("#overlay").hidden = true; document.body.style.overflow = "";
+    clearInert(); ativa = null;
+    if (tinha && restore !== false) {
+      if (origem && document.contains(origem)) origem.focus();
+      origem = null;
+    }
   }
-  $("#overlay").addEventListener("click", closeAll);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
-  $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeAll); });
+  $("#overlay").addEventListener("click", function () { closeAll(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (ativa) { e.preventDefault(); closeAll(); }
+      else if (menuOpen()) { setMenu(false); $("#btn-menu").focus(); }
+      else if (!$("#search").hidden && document.activeElement === $("#search-input")) { $("#search").hidden = true; $("#btn-search").setAttribute("aria-expanded", "false"); $("#btn-search").focus(); }
+      return;
+    }
+    if (e.key === "Tab" && ativa) {
+      var f = visiveis(ativa); if (!f.length) { e.preventDefault(); return; }
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !ativa.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !ativa.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    }
+  });
+  // links que levam a outra parte da página fecham sem devolver o foco (senão a página rolaria de volta)
+  $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { closeAll(b.tagName !== "A"); }); });
   $("#btn-filters").addEventListener("click", function () { open("filters"); });
   $("#btn-bag").addEventListener("click", function () { renderBag(); open("bag"); });
   $("#btn-favs").addEventListener("click", function () { renderFavs(); open("favs"); });
@@ -219,14 +285,14 @@
     $("#pd-price").innerHTML = '<span class="price">' + priceHtml(p) + '</span>';
     $("#pd-desc").textContent = p.descricao;
     $("#pd-details").innerHTML = (p.detalhes || []).map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("");
-    $("#pd-thumbs").innerHTML = p.fotos.length > 1 ? p.fotos.map(function (f, i) { return '<button data-i="' + i + '"><img src="' + img(f, 160) + '" alt=""></button>'; }).join("") : "";
+    $("#pd-thumbs").innerHTML = p.fotos.length > 1 ? p.fotos.map(function (f, i) { return '<button type="button" data-i="' + i + '" aria-label="Ver foto ' + (i + 1) + '" aria-pressed="false"><img src="' + img(f, 160) + '" alt="" width="56" height="70"></button>'; }).join("") : "";
     $$("#pd-thumbs button").forEach(function (b) { b.addEventListener("click", function () { cur.foto = +b.dataset.i; paintProduct(); }); });
-    $("#pd-cores").innerHTML = p.cores.map(function (c) { var o = byId(C.cores, c); return '<button class="sw" data-c="' + c + '" style="background:' + o.hex + '" title="' + esc(o.nome) + '" aria-label="' + esc(o.nome) + '"></button>'; }).join("");
+    $("#pd-cores").innerHTML = p.cores.map(function (c) { var o = byId(C.cores, c); return '<button type="button" aria-pressed="false" class="sw" data-c="' + c + '" style="background:' + o.hex + '" title="' + esc(o.nome) + '" aria-label="' + esc(o.nome) + '"></button>'; }).join("");
     $$("#pd-cores .sw").forEach(function (b) { b.addEventListener("click", function () { cur.cor = b.dataset.c; paintProduct(); }); });
-    $("#pd-tams").innerHTML = C.tamanhos.map(function (t) { return '<button class="size" data-t="' + t + '"' + (p.tamanhos.indexOf(t) < 0 ? " disabled" : "") + '>' + t + '</button>'; }).join("");
+    $("#pd-tams").innerHTML = C.tamanhos.map(function (t) { return '<button type="button" aria-pressed="false" aria-label="Tamanho ' + t + (p.tamanhos.indexOf(t) < 0 ? ", indisponível" : "") + '" class="size" data-t="' + t + '"' + (p.tamanhos.indexOf(t) < 0 ? " disabled" : "") + '>' + t + '</button>'; }).join("");
     $$("#pd-tams .size").forEach(function (b) { b.addEventListener("click", function () { cur.tam = b.dataset.t; $("#pd-msg").textContent = ""; paintProduct(); }); });
     $("#pd-wa").href = waLink("Oi, D'SSA! Tenho uma dúvida sobre a peça: " + p.nome + ".");
-    $("#pd-wa").target = "_blank";
+    $("#pd-wa").target = "_blank"; $("#pd-wa").rel = "noopener";
     $("#pd-msg").textContent = "";
     paintProduct();
     open("modal");
@@ -236,13 +302,13 @@
   function paintProduct() {
     var p = cur.p;
     $("#pd-img").src = img(p.fotos[cur.foto], 1000); $("#pd-img").alt = p.nome;
-    $$("#pd-thumbs button").forEach(function (b) { b.classList.toggle("is-on", +b.dataset.i === cur.foto); });
-    $$("#pd-cores .sw").forEach(function (b) { b.classList.toggle("is-on", b.dataset.c === cur.cor); });
-    $$("#pd-tams .size").forEach(function (b) { b.classList.toggle("is-on", b.dataset.t === cur.tam); });
+    $$("#pd-thumbs button").forEach(function (b) { setOn(b, +b.dataset.i === cur.foto); });
+    $$("#pd-cores .sw").forEach(function (b) { setOn(b, b.dataset.c === cur.cor); });
+    $$("#pd-tams .size").forEach(function (b) { setOn(b, b.dataset.t === cur.tam); });
     $("#pd-cor-nome").textContent = byId(C.cores, cur.cor).nome;
     $("#pd-tam-nome").textContent = cur.tam || "escolha";
     $("#pd-qtd").textContent = cur.qtd;
-    $("#pd-fav").classList.toggle("is-on", favs.indexOf(p.id) >= 0);
+    setOn($("#pd-fav"), favs.indexOf(p.id) >= 0);
   }
   $("#pd-menos").addEventListener("click", function () { if (cur.qtd > 1) { cur.qtd--; paintProduct(); } });
   $("#pd-mais").addEventListener("click", function () { if (cur.qtd < 10) { cur.qtd++; paintProduct(); } });
@@ -262,14 +328,20 @@
     var i = favs.indexOf(id);
     if (i >= 0) favs.splice(i, 1); else { favs.push(id); toast("Guardado nos seus favoritos ♥"); }
     store.set("favs", favs); counters();
-    $$('[data-fav="' + id + '"]').forEach(function (b) { b.classList.toggle("is-on", favs.indexOf(id) >= 0); });
-    if (!layers.favs.hidden) renderFavs();
+    $$('[data-fav="' + id + '"]').forEach(function (b) { setOn(b, favs.indexOf(id) >= 0); });
+    if (!layers.favs.hidden) { renderFavs(); refocus(layers.favs, "[data-unfav]"); }
+  }
+  // depois de redesenhar a lista dentro de uma camada, o foco não pode cair no <body>
+  function refocus(layer, sel) {
+    if (layer.contains(document.activeElement)) return;
+    var alvo = sel && $(sel, layer) || visiveis(layer)[0];
+    if (alvo) alvo.focus();
   }
   function renderFavs() {
     $("#fav-items").innerHTML = favs.length ? favs.map(function (id) {
       var p = byId(C.produtos, id);
-      return '<div class="line"><img src="' + img(p.fotos[0], 160) + '" alt=""><div><h4>' + esc(p.nome) + '</h4><small>' + brl(p.preco) + '</small>' +
-        '<button class="link-sm" data-open="' + id + '">Escolher tamanho</button></div><button class="line__rm" data-unfav="' + id + '">remover</button></div>';
+      return '<div class="line"><img src="' + img(p.fotos[0], 160) + '" alt="" width="72" height="90"><div><h3>' + esc(p.nome) + '</h3><small>' + brl(p.preco) + '</small>' +
+        '<button type="button" class="link-sm" data-open="' + id + '">Escolher tamanho</button></div><button type="button" class="line__rm" data-unfav="' + id + '" aria-label="Remover ' + esc(p.nome) + ' dos favoritos">remover</button></div>';
     }).join("") : '<div class="drawer__empty"><p>Nada por aqui ainda.</p><p>Toque no coração das peças que você amou.</p></div>';
     $$("#fav-items [data-open]").forEach(function (b) { b.addEventListener("click", function () { openProduct(b.dataset.open); }); });
     $$("#fav-items [data-unfav]").forEach(function (b) { b.addEventListener("click", function () { toggleFav(b.dataset.unfav); }); });
@@ -282,6 +354,8 @@
     var n = bag.reduce(function (s, l) { return s + l.qtd; }, 0);
     $("#bag-count").textContent = n; $("#bag-count").hidden = !n;
     $("#fav-count").textContent = favs.length; $("#fav-count").hidden = !favs.length;
+    $("#btn-bag").setAttribute("aria-label", n ? "Sacola, " + n + (n === 1 ? " item" : " itens") : "Sacola");
+    $("#btn-favs").setAttribute("aria-label", favs.length ? "Favoritos, " + favs.length + (favs.length === 1 ? " peça" : " peças") : "Favoritos");
   }
   function renderBag() {
     var t = total();
@@ -294,11 +368,11 @@
     } else $("#bag-ship").hidden = true;
     $("#bag-items").innerHTML = bag.length ? bag.map(function (l, i) {
       var p = byId(C.produtos, l.id);
-      return '<div class="line"><img src="' + img(p.fotos[0], 160) + '" alt=""><div><h4>' + esc(p.nome) + '</h4>' +
+      return '<div class="line"><img src="' + img(p.fotos[0], 160) + '" alt="" width="72" height="90"><div><h3>' + esc(p.nome) + '</h3>' +
         '<small>' + esc(byId(C.cores, l.cor).nome) + ' · Tam. ' + l.tam + '</small>' +
-        '<div class="qty"><button data-q="' + i + '" data-d="-1" aria-label="Menos">−</button><span>' + l.qtd + '</span><button data-q="' + i + '" data-d="1" aria-label="Mais">+</button></div></div>' +
-        '<div style="text-align:right"><div class="line__price">' + brl(p.preco * l.qtd) + '</div><button class="line__rm" data-rm="' + i + '">remover</button></div></div>';
-    }).join("") : '<div class="drawer__empty"><p>Sua sacola está vazia.</p><p>Que tal começar pela peça que vai te fazer sorrir no espelho?</p><button class="btn btn--wine" data-go>Ver coleção</button></div>';
+        '<div class="qty"><button type="button" data-q="' + i + '" data-d="-1" aria-label="Diminuir quantidade de ' + esc(p.nome) + '">−</button><span>' + l.qtd + '</span><button type="button" data-q="' + i + '" data-d="1" aria-label="Aumentar quantidade de ' + esc(p.nome) + '">+</button></div></div>' +
+        '<div style="text-align:right"><div class="line__price">' + brl(p.preco * l.qtd) + '</div><button type="button" class="line__rm" data-rm="' + i + '" aria-label="Remover ' + esc(p.nome) + ' da sacola">remover</button></div></div>';
+    }).join("") : '<div class="drawer__empty"><p>Sua sacola está vazia.</p><p>Que tal começar pela peça que vai te fazer sorrir no espelho?</p><button type="button" class="btn btn--wine" data-go>Ver coleção</button></div>';
     $("#bag-total").textContent = brl(t);
     $("#bag-inst").textContent = C.parcelas > 1 ? "ou " + C.parcelas + "x de " + brl(t / C.parcelas) + " sem juros · frete calculado no atendimento" : "frete calculado no atendimento";
     $$("#bag-items [data-q]").forEach(function (b) {
@@ -306,9 +380,10 @@
         var l = bag[+b.dataset.q]; l.qtd += +b.dataset.d;
         if (l.qtd < 1) bag.splice(+b.dataset.q, 1); else if (l.qtd > 10) l.qtd = 10;
         saveBag(); renderBag();
+        refocus(layers.bag, '[data-q="' + b.dataset.q + '"][data-d="' + b.dataset.d + '"]');
       });
     });
-    $$("#bag-items [data-rm]").forEach(function (b) { b.addEventListener("click", function () { bag.splice(+b.dataset.rm, 1); saveBag(); renderBag(); }); });
+    $$("#bag-items [data-rm]").forEach(function (b) { b.addEventListener("click", function () { bag.splice(+b.dataset.rm, 1); saveBag(); renderBag(); refocus(layers.bag, "[data-rm]"); }); });
     $$("#bag-items [data-go]").forEach(function (b) { b.addEventListener("click", function () { closeAll(); goCatalog(); }); });
   }
   var nomeSalvo = store.get("nome", "");
@@ -349,7 +424,7 @@
     else html = '<p>O seu tamanho D’SSA é</p><big>' + big(sb || sq) + '</big>';
     if ((b && !sb) || (q && !sq)) html += '<p style="margin-top:10px">Algumas peças são feitas sob medida acima do 60. Chama a gente!</p>';
     var t = sb || sq;
-    html += t ? '<button class="btn btn--light" id="fit-go">Ver peças no ' + t + '</button>' : '<a class="btn btn--light" target="_blank" rel="noopener" href="' + waLink("Oi, D'SSA! Minhas medidas: busto " + b + " cm, quadril " + q + " cm. Pode me ajudar com o tamanho?") + '">Falar com a consultora</a>';
+    html += t ? '<button type="button" class="btn btn--light" id="fit-go">Ver peças no ' + t + '</button>' : '<a class="btn btn--light" target="_blank" rel="noopener" href="' + waLink("Oi, D'SSA! Minhas medidas: busto " + b + " cm, quadril " + q + " cm. Pode me ajudar com o tamanho?") + '">Falar com a consultora</a>';
     out.innerHTML = html; out.hidden = false;
     $$("#fit-tbody tr").forEach(function (tr) { tr.classList.toggle("is-on", tr.dataset.t === sb || tr.dataset.t === sq); });
     var go = $("#fit-go");
@@ -358,7 +433,7 @@
 
   // ---------- instagram ----------
   var IG = ["manifesto.jpg", "corselet-branco.jpg", "conjunto-esmeralda.jpg", "conjunto-amarelo.jpg", "bralette-terracota.jpg", "conjunto-lilas.jpg"];
-  $("#insta").innerHTML = IG.map(function (f) { return '<a href="https://instagram.com/' + C.instagram + '" target="_blank" rel="noopener" aria-label="Ver no Instagram"><img src="' + img(f) + '" alt="" loading="lazy"></a>'; }).join("");
+  $("#insta").innerHTML = IG.map(function (f) { return '<a href="https://instagram.com/' + C.instagram + '" target="_blank" rel="noopener" aria-label="Ver no Instagram"><img src="' + img(f) + '" alt="" loading="lazy" width="400" height="400"></a>'; }).join("");
 
   // ---------- toast ----------
   var tt;
